@@ -1,0 +1,852 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Logic Dojo | Python Logic Trainer</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+
+    <style>
+        body {
+            font-family: 'Noto Sans JP', sans-serif;
+            background-color: #020617; /* Slate 950 */
+            color: #e2e8f0; /* Slate 200 */
+        }
+        .code-font {
+            font-family: 'JetBrains Mono', monospace;
+        }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #1e293b; 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #475569; 
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #64748b; 
+        }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+        .animate-shake {
+            animation: shake 0.4s cubic-bezier(.36,.07,.19,.97) both;
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.5s ease-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+    <div id="app" class="min-h-screen flex flex-col">
+        <!-- App content will be injected here by JavaScript -->
+    </div>
+
+    <script>
+        /**
+         * DATA & CONFIGURATION
+         */
+        const TOPICS = {
+            SEQUENCE: '順次構造 (Sequence)',
+            SELECTION: '選択構造 (If/Else)',
+            REPETITION: '繰り返し構造 (Loops)',
+            MODULE_RANDOM: '乱数の利用 (Random Module)',
+            LISTS: 'リスト構造 (Lists)',
+            FUNCTIONS: '関数の利用 (Functions)',
+            RANDOM: '総合演習 (Random)'
+        };
+
+        const QUESTIONS_PER_SESSION = 5;
+
+        // データベース (難易度: Easy 2, Medium 2, Hard 1 を目標)
+        const QUESTION_DATABASE = [
+            // --- 順次構造 (Sequence) ---
+            { id: 'seq-1', topic: TOPICS.SEQUENCE, difficulty: 'Easy', code: `price = 150\ncount = 2\ntotal = price * count\nprint(total)`, answer: "300", explanation: "変数を使った基本的な計算です。price(単価)とcount(個数)を掛け算して、合計(total)を求めています。", flowSteps: ["priceに150を代入", "countに2を代入", "price * count を計算", "結果を表示"] },
+            { id: 'seq-2', topic: TOPICS.SEQUENCE, difficulty: 'Easy', code: `x = 10\nx = x + 5\nx = x * 2\nprint(x)`, answer: "30", explanation: "変数の値の更新です。プログラムは上から順に実行されます。10に5を足して15になり、その後に2倍しているので30になります。", flowSteps: ["xに10を代入", "x + 5 (15) をxに代入", "x * 2 (30) をxに代入", "xを表示"] },
+            { id: 'seq-3', topic: TOPICS.SEQUENCE, difficulty: 'Medium', code: `a = "Python"\nb = "Programming"\ntext = a + " " + b\nprint(text)`, answer: "Python Programming", explanation: "文字列の連結です。変数の間にスペースの文字列を挟んでいるため、単語がつながって表示されます。", flowSteps: ["aに'Python'を代入", "bに'Programming'を代入", "a, 空白, bを連結", "結果を表示"] },
+            { id: 'seq-4', topic: TOPICS.SEQUENCE, difficulty: 'Medium', code: `num = 100\nmsg = "Points: " + str(num)\nprint(msg)`, answer: "Points: 100", explanation: "型変換（キャスト）の問題です。数値(100)を文字列と結合するには、str()関数を使って文字列型に変換する必要があります。", flowSteps: ["numに100を代入", "numを文字列に変換", "'Points: 'と連結", "結果を表示"] },
+            { id: 'seq-5', topic: TOPICS.SEQUENCE, difficulty: 'Hard', code: `x = 3\ny = 7\ntemp = x\nx = y\ny = temp\nprint(x, y)`, answer: "7 3", explanation: "変数の値を入れ替える（スワップ）処理です。一時変数tempを使うことで、お互いの値を交換できます。", flowSteps: ["x=3, y=7", "xをtempに退避", "yをxに代入", "tempをyに代入", "xとyを表示"] },
+
+            // --- 選択構造 (Selection) ---
+            { id: 'sel-1', topic: TOPICS.SELECTION, difficulty: 'Easy', code: `score = 45\nif score >= 50:\n    print("OK")\nelse:\n    print("NG")`, answer: "NG", explanation: "基本的なif-else文です。45は50以上ではないため、条件はFalseとなり、elseブロックが実行されます。", flowSteps: ["score=45", "50以上か判定 -> No", "elseブロックへ", "'NG'を表示"] },
+            { id: 'sel-5', topic: TOPICS.SELECTION, difficulty: 'Easy', code: `val = 75\nif val < 60:\n    print("C")\nelif val < 80:\n    print("B")\nelse:\n    print("A")`, answer: "B", explanation: "「〜より小さい(<)」を使った条件分岐です。75は60未満ではない(False)ですが、80未満である(True)ため、'B'が表示されます。", flowSteps: ["val=75", "60未満? -> No", "80未満? -> Yes", "'B'を表示"] },
+            { id: 'sel-2', topic: TOPICS.SELECTION, difficulty: 'Medium', code: `num = 18\nif num % 3 == 0:\n    print("Multiple of 3")\nelse:\n    print("Other")`, answer: "Multiple of 3", explanation: "%演算子は余りを求めます。18 ÷ 3 の余りは 0 なので、条件はTrueになります。", flowSteps: ["num=18", "3で割った余りが0か確認", "Yes -> 'Multiple of 3'", "終了"] },
+            { id: 'sel-3', topic: TOPICS.SELECTION, difficulty: 'Medium', code: `temp = 25\nif temp >= 30:\n    print("Hot")\nelif temp >= 20:\n    print("Comfortable")\nelse:\n    print("Cold")`, answer: "Comfortable", explanation: "elifを使った多段階の分岐です。30以上ではない(False)が、20以上である(True)ため、2番目のブロックが実行されます。", flowSteps: ["temp=25", "30以上? -> No", "20以上? -> Yes", "'Comfortable'を表示", "終了"] },
+            { id: 'sel-4', topic: TOPICS.SELECTION, difficulty: 'Hard', code: `x = 10\ny = 20\nif x > 5 and y < 15:\n    print("Case A")\nelif x > 5 or y < 15:\n    print("Case B")\nelse:\n    print("Case C")`, answer: "Case B", explanation: "論理演算子の問題です。最初の条件(x>5かつy<15)はFalseです。次の条件(x>5またはy<15)は、x>5がTrueなので全体としてTrueになります。", flowSteps: ["変数初期化", "x>5 and y<15 ? -> No", "x>5 or y<15 ? -> Yes", "'Case B'を表示"] },
+
+            // --- 繰り返し構造 (Repetition) ---
+            { id: 'rep-1', topic: TOPICS.REPETITION, difficulty: 'Easy', code: `for i in range(3):\n    print("Hello")`, answer: "Hello Hello Hello", explanation: "指定した回数だけ処理を繰り返します。range(3)により3回ループが回ります。（実際の出力は改行されますが、解答時はスペース区切りでも可とします）", flowSteps: ["ループ開始(3回)", "'Hello'を表示", "繰り返し", "繰り返し", "終了"] },
+            { id: 'rep-3', topic: TOPICS.REPETITION, difficulty: 'Easy', code: `for x in range(0, 10, 3):\n    print(x)`, answer: "0 3 6 9", explanation: "rangeの3つ目の引数はステップ数（増え幅）です。0から3ずつ増え、10未満の間繰り返します。", flowSteps: ["x=0 表示", "x=3 表示", "x=6 表示", "x=9 表示", "次は12なので終了"] },
+            { id: 'rep-2', topic: TOPICS.REPETITION, difficulty: 'Medium', code: `total = 0\nfor k in range(1, 6):\n    total = total + k\nprint(total)`, answer: "15", explanation: "1から5までの総和を求めるプログラムです。1+2+3+4+5 = 15 となります。range(1, 6)は6を含まない点に注意しましょう。", flowSteps: ["total=0", "k=1,2,3,4,5で反復", "totalにkを加算", "ループ終了後totalを表示"] },
+            { id: 'rep-4', topic: TOPICS.REPETITION, difficulty: 'Medium', code: `x = 10\nwhile x > 0:\n    print(x)\n    x = x - 3`, answer: "10 7 4 1", explanation: "while文は条件を満たす間繰り返します。10から始まり3ずつ減っていき、1の次は-2になるため条件(x>0)を満たさなくなり停止します。", flowSteps: ["x=10", "x>0? Yes -> 表示 -> x引く3", "7, 4, 1 と繰り返し", "-2になったら終了"] },
+            { id: 'rep-5', topic: TOPICS.REPETITION, difficulty: 'Hard', code: `n = 1\ncount = 0\nwhile n < 20:\n    n = n * 2\n    count = count + 1\nprint(count)`, answer: "5", explanation: "2倍ずつ増やしていき、20を超えるのに何回かかるかを数えています。1->2, 2->4, 4->8, 8->16, 16->32(ここでストップ)。", flowSteps: ["n=1, count=0", "n<20の間ループ", "nを2倍, count+1", "n=32で終了", "countを表示"] },
+
+            // --- 乱数の利用 (Random Module) ---
+            { id: 'rnd-1', topic: TOPICS.MODULE_RANDOM, difficulty: 'Easy', code: `import random\n# 5以上5以下の整数を生成\nx = random.randint(5, 5)\nprint(x)`, answer: "5", explanation: "randint(a, b)はa以上b以下の整数を返します。開始値と終了値が同じ場合、その値だけが返されます。", flowSteps: ["randomモジュール読込", "randint(5, 5)を実行", "結果の5を変数xに代入", "表示"] },
+            { id: 'rnd-2', topic: TOPICS.MODULE_RANDOM, difficulty: 'Easy', code: `import random\nval = random.randint(1, 100)\n# 0を掛ける\nres = val * 0\nprint(res)`, answer: "0", explanation: "randintでどんな値が出ても、0を掛けると結果は必ず0になります。", flowSteps: ["1〜100の乱数を生成", "0を掛ける", "結果は常に0", "表示"] },
+            { id: 'rnd-3', topic: TOPICS.MODULE_RANDOM, difficulty: 'Medium', code: `import random\nn = random.randint(1, 10)\n# 2倍する\nx = n * 2\nif x % 2 == 0:\n    print("Even")\nelse:\n    print("Odd")`, answer: "Even", explanation: "どのような整数でも、2倍すれば必ず偶数（Even）になります。2で割った余りは常に0です。", flowSteps: ["乱数を生成", "2倍する", "2で割った余りを確認", "0なのでEvenを表示"] },
+            { id: 'rnd-4', topic: TOPICS.MODULE_RANDOM, difficulty: 'Medium', code: `import random\n# ループ回数を生成\ncount = random.randint(3, 3)\nfor i in range(count):\n    print("Loop")`, answer: "Loop Loop Loop", explanation: "randint(3, 3)の結果は3固定です。range(3)となるため、ループは3回実行されます。", flowSteps: ["countに3を代入", "ループを3回実行", "'Loop'を3回表示"] },
+            { id: 'rnd-5', topic: TOPICS.MODULE_RANDOM, difficulty: 'Hard', code: `import random\nx = random.randint(1, 10)\nif x > 0:\n    print("Positive")\nelse:\n    print("Zero or Negative")`, answer: "Positive", explanation: "randint(1, 10)は1から10の整数を返します。これらはすべて0より大きいため、条件は常にTrueとなります。", flowSteps: ["1〜10の乱数を生成", "0より大きいか判定", "常にYes", "'Positive'を表示"] },
+            { id: 'rnd-6', topic: TOPICS.MODULE_RANDOM, difficulty: 'Hard', code: `import random\nval = random.randint(10, 20)\nwhile val < 100:\n    # 値を100に変更\n    val = 100\nprint(val)`, answer: "100", explanation: "最初は10〜20なので条件(val < 100)を満たしループに入ります。中でvalが100になり、次のループ条件判定で偽となるため終了します。", flowSteps: ["乱数生成", "100未満ならループ", "valを100にする", "条件不成立で終了", "100を表示"] },
+
+            // --- リスト構造 (Lists) ---
+            { id: 'lst-1', topic: TOPICS.LISTS, difficulty: 'Easy', code: `fruits = ["Apple", "Banana", "Cherry"]\nprint(fruits[2])`, answer: "Cherry", explanation: "リストのインデックス（添字）は0から始まります。0:Apple, 1:Banana, 2:Cherry となります。", flowSteps: ["リスト作成", "インデックス2の要素を取得", "表示"] },
+            { id: 'lst-5', topic: TOPICS.LISTS, difficulty: 'Easy', code: `nums = [10, 20, 30]\nprint(len(nums))\nnums.append(40)\nprint(len(nums))`, answer: "3 4", explanation: "len()関数はリストの要素数（長さ）を返します。最初は3個ですが、appendで1つ追加した後は4個になります。", flowSteps: ["リスト作成", "長さ(3)を表示", "要素追加", "長さ(4)を表示"] },
+            { id: 'lst-2', topic: TOPICS.LISTS, difficulty: 'Medium', code: `nums = [1, 2, 3]\nnums[0] = 10\nnums.append(5)\nprint(nums)`, answer: "[10, 2, 3, 5]", explanation: "リストの要素の書き換えと、末尾への追加(append)です。最初の要素1が10になり、最後に5が追加されます。", flowSteps: ["リスト[1,2,3]", "0番目を10に変更", "末尾に5を追加", "リスト全体を表示"] },
+            { id: 'lst-3', topic: TOPICS.LISTS, difficulty: 'Medium', code: `data = [10, 20, 30, 40]\nsub = data[1:3]\nprint(sub)`, answer: "[20, 30]", explanation: "リストのスライス（切り出し）です。data[1:3]は、インデックス1から始まり、3未満（つまり1と2）の範囲を取り出します。", flowSteps: ["リスト作成", "インデックス1から2まで抽出", "新しいリストを表示"] },
+            { id: 'lst-4', topic: TOPICS.LISTS, difficulty: 'Hard', code: `nums = [12, 5, 8, 20, 1]\nmin_val = nums[0]\nfor n in nums:\n    if n < min_val:\n        min_val = n\nprint(min_val)`, answer: "1", explanation: "最小値を探索するアルゴリズムです。リストを順に見て、現在の最小値より小さい値があれば更新します。", flowSteps: ["最初の値を仮の最小値に", "各要素と比較", "小さければ更新", "最終的な値を表示"] },
+
+            // --- 関数の利用 (Functions) ---
+            { id: 'func-1', topic: TOPICS.FUNCTIONS, difficulty: 'Easy', code: `def add(a, b):\n    return a + b\n\nans = add(10, 20)\nprint(ans)`, answer: "30", explanation: "引数a, bを受け取り、足し算して返す関数です。10と20が渡されるので30が返ります。", flowSteps: ["関数定義", "add(10, 20)呼び出し", "10+20をreturn", "結果を表示"] },
+            { id: 'func-5', topic: TOPICS.FUNCTIONS, difficulty: 'Easy', code: `def check(n):\n    if n % 2 == 0:\n        return "Even"\n    return "Odd"\n\nprint(check(10))\nprint(check(7))`, answer: "Even Odd", explanation: "偶数か奇数かを判定する関数です。10は2で割り切れるのでEven、7は割り切れないのでOddを返します。", flowSteps: ["関数定義", "check(10) -> Even", "check(7) -> Odd", "結果を表示"] },
+            { id: 'func-2', topic: TOPICS.FUNCTIONS, difficulty: 'Medium', code: `def square(n):\n    return n * n\n\nprint(square(4) + square(3))`, answer: "25", explanation: "関数の戻り値を使って式を構成しています。4の2乗(16)と3の2乗(9)を足し合わせます。", flowSteps: ["関数定義", "square(4) -> 16", "square(3) -> 9", "16 + 9 を計算", "表示"] },
+            { id: 'func-3', topic: TOPICS.FUNCTIONS, difficulty: 'Medium', code: `def get_grade(score):\n    if score >= 80:\n        return "A"\n    return "B"\n\nprint(get_grade(70))`, answer: "B", explanation: "条件分岐を含む関数です。70は80以上ではないため、最初のreturnは無視され、'B'が返されます。", flowSteps: ["関数定義", "引数70で呼び出し", "80以上? -> No", "'B'を返す", "表示"] },
+            { id: 'func-4', topic: TOPICS.FUNCTIONS, difficulty: 'Hard', code: `val = 10\ndef change():\n    val = 20\n    return val\n\nprint(val)\nprint(change())`, answer: "10 20", explanation: "変数のスコープ（有効範囲）に関する問題です。関数内のvalはローカル変数であり、外側のval(10)には影響しません。", flowSteps: ["val=10", "val(10)を表示", "関数change呼び出し", "関数内でval=20, return 20", "20を表示"] },
+        ];
+
+        /**
+         * GAME STATE
+         */
+        const state = {
+            status: 'menu', // menu, playing, summary, loading
+            currentTopic: TOPICS.SEQUENCE,
+            score: 0,
+            sessions: [], // Array of { id, question, userAnswer, isSolved, attempts, hintLevel }
+            currentSessionIndex: 0,
+            topicResults: {}, // { [Topic]: 'perfect' | 'completed' | 'in_progress' }
+            feedbackStatus: 'none', // none, correct, incorrect
+            hintConfirmationActive: false, // To show in-UI confirmation for level 3 hint
+            resetConfirmationActive: false // To show in-UI confirmation for reset
+        };
+
+        /**
+         * CORE LOGIC
+         */
+
+        // Load Progress
+        function loadProgress() {
+            const saved = localStorage.getItem('logicDojo_results');
+            if (saved) {
+                try {
+                    state.topicResults = JSON.parse(saved);
+                } catch (e) { console.error(e); }
+            }
+        }
+
+        // Save Progress
+        function saveProgress() {
+            localStorage.setItem('logicDojo_results', JSON.stringify(state.topicResults));
+        }
+
+        // Reset Progress
+        function requestReset() {
+            state.resetConfirmationActive = true;
+            render();
+        }
+
+        function confirmReset() {
+            localStorage.removeItem('logicDojo_results');
+            state.topicResults = {};
+            state.resetConfirmationActive = false;
+            render();
+        }
+
+        function cancelReset() {
+            state.resetConfirmationActive = false;
+            render();
+        }
+
+        // Generate Question
+        function generateQuestion(topic, difficulty, excludeIds) {
+            let candidates = (topic === TOPICS.RANDOM) 
+                ? QUESTION_DATABASE 
+                : QUESTION_DATABASE.filter(q => q.topic === topic);
+
+            // Exclude previous questions in session
+            const freshCandidates = candidates.filter(q => !excludeIds.includes(q.id));
+            const pool = freshCandidates.length > 0 ? freshCandidates : candidates;
+
+            // 1. Filter by difficulty
+            let finalPool = pool.filter(q => q.difficulty === difficulty);
+
+            // 2. Fallback logic if difficulty not found
+            if (finalPool.length === 0) {
+                if (difficulty === 'Easy') {
+                    finalPool = pool.filter(q => q.difficulty === 'Medium');
+                    if (finalPool.length === 0) finalPool = pool.filter(q => q.difficulty === 'Hard');
+                } else if (difficulty === 'Medium') {
+                    finalPool = pool.filter(q => q.difficulty === 'Easy'); // Prefer easier
+                    if (finalPool.length === 0) finalPool = pool.filter(q => q.difficulty === 'Hard');
+                } else { // Hard
+                    finalPool = pool.filter(q => q.difficulty === 'Medium');
+                    if (finalPool.length === 0) finalPool = pool.filter(q => q.difficulty === 'Easy');
+                }
+            }
+            
+            // 3. Absolute fallback
+            if (finalPool.length === 0) finalPool = pool;
+
+            // Random selection
+            const randomIndex = Math.floor(Math.random() * finalPool.length);
+            // Return clone
+            return JSON.parse(JSON.stringify(finalPool[randomIndex]));
+        }
+
+        // Start Game
+        function startGame(topic) {
+            // Mark as in progress if not already completed/perfect
+            if (!state.topicResults[topic]) {
+                state.topicResults[topic] = 'in_progress';
+                saveProgress();
+            }
+
+            state.status = 'playing';
+            state.currentTopic = topic;
+            state.score = 0;
+            state.sessions = [];
+            state.currentSessionIndex = 0;
+            state.hintConfirmationActive = false;
+            
+            addNewQuestion(topic);
+        }
+
+        // Add New Question
+        function addNewQuestion(topic) {
+            // Logic to determine difficulty: 0-1: Easy, 2-3: Medium, 4: Hard
+            const count = state.sessions.length;
+            const difficulty = count < 2 ? 'Easy' : count < 4 ? 'Medium' : 'Hard';
+            
+            const excludeIds = state.sessions.map(s => s.question.id);
+            const question = generateQuestion(topic, difficulty, excludeIds);
+
+            const newSession = {
+                id: Date.now().toString(),
+                question: question,
+                userAnswer: '',
+                isSolved: false,
+                attempts: 0,
+                hintLevel: 0
+            };
+
+            state.sessions.push(newSession);
+            state.currentSessionIndex = state.sessions.length - 1;
+            state.feedbackStatus = 'none';
+            state.hintConfirmationActive = false;
+            
+            render();
+            setTimeout(() => {
+                const input = document.getElementById('answer-input');
+                if(input) input.focus();
+            }, 50);
+        }
+
+        /**
+         * Helper to normalize text for lenient checking
+         * Removes full-width spaces, spaces around commas/brackets, etc.
+         */
+        function normalizeText(text) {
+            if (!text) return "";
+            return text.toString()
+                .replace(/　/g, ' ') // Full-width space to half
+                .replace(/,\s*/g, ',') // Remove space after comma
+                .replace(/\[\s+/g, '[') // Remove space inside brackets start
+                .replace(/\s+\]/g, ']') // Remove space inside brackets end
+                .replace(/\s+/g, ' ') // Collapse multiple spaces
+                .trim()
+                .toLowerCase();
+        }
+
+        // Check Answer
+        function checkAnswer() {
+            const session = state.sessions[state.currentSessionIndex];
+            if (!session) return;
+
+            const cleanInput = normalizeText(session.userAnswer);
+            const cleanAnswer = normalizeText(session.question.answer);
+            
+            if (cleanInput === cleanAnswer) {
+                // Correct
+                const points = Math.max(10, 100 - (session.attempts * 10) - (session.hintLevel * 20));
+                session.isSolved = true;
+                session.attempts++;
+                
+                // Add score only if first time solved
+                state.score += points; // Simplified scoring for this logic
+                
+                state.feedbackStatus = 'correct';
+            } else {
+                // Incorrect
+                session.attempts++;
+                state.feedbackStatus = 'incorrect';
+            }
+            render();
+            if(state.feedbackStatus === 'incorrect') {
+                setTimeout(() => {
+                    const input = document.getElementById('answer-input');
+                    if(input) input.focus();
+                }, 50);
+            }
+        }
+
+        // Navigation
+        function goToNextOrSkip() {
+            // Check if session complete (5 questions)
+            if (state.currentSessionIndex >= QUESTIONS_PER_SESSION - 1) {
+                finishSession();
+                return;
+            }
+
+            // If next exists in history
+            if (state.currentSessionIndex < state.sessions.length - 1) {
+                state.currentSessionIndex++;
+                state.feedbackStatus = 'none';
+                state.hintConfirmationActive = false;
+                render();
+            } else {
+                // Generate new
+                addNewQuestion(state.currentTopic);
+            }
+        }
+
+        function goToPrev() {
+            if (state.currentSessionIndex > 0) {
+                state.currentSessionIndex--;
+                state.feedbackStatus = 'none';
+                state.hintConfirmationActive = false;
+                render();
+            }
+        }
+
+        function jumpToSession(index) {
+            if (index >= 0 && index < state.sessions.length) {
+                state.currentSessionIndex = index;
+                state.feedbackStatus = 'none';
+                state.hintConfirmationActive = false;
+                render();
+            }
+        }
+
+        function finishSession() {
+            const allSolved = state.sessions.every(s => s.isSolved);
+            const newStatus = allSolved ? 'perfect' : 'completed';
+            const currentStatus = state.topicResults[state.currentTopic];
+
+            // Update status logic (Perfect > Completed > InProgress)
+            let finalStatus = currentStatus;
+            if (!currentStatus || currentStatus === 'in_progress') {
+                finalStatus = newStatus;
+            } else if (currentStatus === 'completed' && newStatus === 'perfect') {
+                finalStatus = 'perfect';
+            }
+
+            state.topicResults[state.currentTopic] = finalStatus;
+            saveProgress();
+            state.status = 'summary';
+            render();
+        }
+
+        // Hints
+        function requestHint() {
+            const session = state.sessions[state.currentSessionIndex];
+            
+            // Level 2 -> 3 is the answer reveal. Warn user using in-UI confirmation.
+            if (session.hintLevel === 2) {
+                state.hintConfirmationActive = true;
+                render();
+                return;
+            }
+
+            // Simple increment for other levels
+            if (session.hintLevel < 3) {
+                session.hintLevel++;
+                render();
+            }
+        }
+
+        function confirmHint() {
+            const session = state.sessions[state.currentSessionIndex];
+            session.hintLevel = 3;
+            state.hintConfirmationActive = false;
+            render();
+        }
+
+        function cancelHint() {
+            state.hintConfirmationActive = false;
+            render();
+        }
+
+        // Utils
+        function updateAnswer(val) {
+            state.sessions[state.currentSessionIndex].userAnswer = val;
+            if (state.feedbackStatus === 'incorrect') {
+                state.feedbackStatus = 'none';
+                render(); // Re-render to remove error styling
+                // Refocus handled by standard behavior
+                setTimeout(() => {
+                    const input = document.getElementById('answer-input');
+                    if(input) input.focus();
+                }, 10);
+            }
+        }
+
+        /**
+         * RENDERERS
+         */
+        const app = document.getElementById('app');
+
+        function render() {
+            app.innerHTML = '';
+            
+            if (state.status === 'menu') {
+                app.innerHTML = renderMenu();
+            } else if (state.status === 'playing') {
+                app.innerHTML = renderGame();
+            } else if (state.status === 'summary') {
+                app.innerHTML = renderSummary();
+            }
+
+            // Initialize Icons
+            if (window.lucide) {
+                lucide.createIcons();
+            }
+        }
+
+        function renderMenu() {
+            const topicsHtml = Object.values(TOPICS).map(topic => {
+                const result = state.topicResults[topic];
+                let statusClass = "bg-slate-800/50 border-slate-700 hover:border-indigo-500";
+                let iconHtml = "";
+                let textClass = "text-slate-200 group-hover:text-white";
+                
+                if (result === 'perfect') {
+                    statusClass = "bg-emerald-900/20 border-emerald-500/50 hover:border-emerald-400";
+                    iconHtml = `<div class="w-6 h-6 rounded-full flex items-center justify-center text-emerald-400 bg-emerald-500/20"><i data-lucide="check" width="14"></i></div>`;
+                    textClass = "text-emerald-100";
+                } else if (result === 'completed') {
+                    statusClass = "bg-amber-900/20 border-amber-500/50 hover:border-amber-400";
+                    iconHtml = `<div class="w-6 h-6 rounded-full flex items-center justify-center text-amber-400 bg-amber-500/20"><i data-lucide="alert-triangle" width="12"></i></div>`;
+                    textClass = "text-amber-100";
+                } else if (result === 'in_progress') {
+                    statusClass = "bg-sky-900/20 border-sky-500/50 hover:border-sky-400";
+                    iconHtml = `<div class="w-6 h-6 rounded-full flex items-center justify-center text-sky-400 bg-sky-500/20"><i data-lucide="timer" width="14"></i></div>`;
+                    textClass = "text-sky-100";
+                }
+
+                return `
+                <button onclick="window.appLogic.startGame('${topic}')" class="group relative overflow-hidden p-6 rounded-xl border transition-all hover:shadow-lg hover:shadow-indigo-500/20 w-full text-left ${statusClass}">
+                    <div class="relative z-10 flex items-center justify-between">
+                        <div class="flex items-center gap-3">
+                            ${iconHtml}
+                            <span class="font-semibold ${textClass}">
+                                ${topic}
+                                ${result === 'in_progress' ? '<span class="ml-2 text-xs opacity-70 font-normal">(再開)</span>' : ''}
+                            </span>
+                        </div>
+                        <i data-lucide="arrow-right" class="text-slate-500 group-hover:text-indigo-400 transform group-hover:translate-x-1 transition-transform"></i>
+                    </div>
+                </button>`;
+            }).join('');
+
+            // Reset Button Logic
+            let resetHtml = '';
+            if (state.resetConfirmationActive) {
+                resetHtml = `
+                <div class="mt-12 flex flex-col items-center gap-3 animate-fade-in p-4 bg-slate-800/50 rounded-lg border border-rose-500/20">
+                    <p class="text-rose-300 text-sm font-bold flex items-center gap-2"><i data-lucide="alert-triangle" width="16"></i> 本当にリセットしますか？</p>
+                    <div class="flex gap-4">
+                         <button onclick="window.appLogic.cancelReset()" class="px-4 py-1.5 rounded bg-slate-700 text-slate-300 hover:bg-slate-600 transition-colors text-xs">キャンセル</button>
+                         <button onclick="window.appLogic.confirmReset()" class="px-4 py-1.5 rounded bg-rose-600 text-white hover:bg-rose-500 transition-colors text-xs font-bold shadow-lg shadow-rose-900/20">すべて削除</button>
+                    </div>
+                </div>`;
+            } else {
+                resetHtml = `
+                <button onclick="window.appLogic.requestReset()" class="mt-12 text-xs text-slate-500 hover:text-rose-400 transition-colors flex items-center gap-2 border-b border-transparent hover:border-rose-400/50 pb-0.5">
+                    <i data-lucide="trash-2" width="14"></i> 学習データをリセット
+                </button>`;
+            }
+
+            return `
+            <div class="min-h-screen flex flex-col items-center justify-center p-6 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-slate-800 via-slate-900 to-black w-full">
+                <div class="max-w-3xl w-full text-center space-y-8 flex flex-col items-center">
+                    <div class="space-y-2">
+                        <div class="flex justify-center mb-4">
+                            <div class="p-4 bg-indigo-600 rounded-2xl shadow-lg shadow-indigo-500/30">
+                                <i data-lucide="cpu" class="text-white" width="48" height="48"></i>
+                            </div>
+                        </div>
+                        <h1 class="text-5xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-cyan-400 tracking-tight">Logic Dojo</h1>
+                        <p class="text-slate-400 text-lg">情報Ⅰ Pythonプログラミング演習</p>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 w-full">
+                        ${topicsHtml}
+                    </div>
+                    <div class="flex justify-center gap-6 text-xs text-slate-600 mt-8 flex-wrap">
+                        <div class="flex items-center gap-2"><div class="w-3 h-3 rounded-full bg-emerald-500/20 border border-emerald-500/50"></div> Perfect</div>
+                        <div class="flex items-center gap-2"><div class="w-3 h-3 rounded-full bg-amber-500/20 border border-amber-500/50"></div> Completed</div>
+                        <div class="flex items-center gap-2"><div class="w-3 h-3 rounded-full bg-sky-500/20 border border-sky-500/50"></div> In Progress</div>
+                        <div class="flex items-center gap-2"><div class="w-3 h-3 rounded-full bg-slate-800 border border-slate-700"></div> Unplayed</div>
+                    </div>
+                    
+                    ${resetHtml}
+                </div>
+            </div>`;
+        }
+
+        function renderGame() {
+            const session = state.sessions[state.currentSessionIndex];
+            const question = session.question;
+            const isSolved = session.isSolved;
+            const solvedCount = state.sessions.filter(s => s.isSolved).length;
+            const isLast = state.currentSessionIndex === QUESTIONS_PER_SESSION - 1;
+
+            // 1-5 Buttons Logic
+            const navButtons = Array.from({length: QUESTIONS_PER_SESSION}).map((_, i) => {
+                const s = state.sessions[i];
+                const isCurrent = i === state.currentSessionIndex;
+                const isFuture = i >= state.sessions.length;
+                
+                let classes = "w-8 h-8 rounded-lg flex items-center justify-center text-sm font-bold transition-all border ";
+                
+                if (isCurrent) {
+                    classes += "bg-indigo-600 text-white border-indigo-400 shadow-[0_0_10px_rgba(99,102,241,0.5)] scale-110 z-10";
+                } else if (isFuture) {
+                    classes += "bg-slate-900 text-slate-700 border-slate-800 cursor-not-allowed";
+                } else if (s && s.isSolved) {
+                    classes += "bg-emerald-900/40 text-emerald-400 border-emerald-500/40 hover:bg-emerald-800/60 cursor-pointer";
+                } else {
+                    classes += "bg-slate-800 text-slate-400 border-slate-700 hover:bg-slate-700 hover:text-white cursor-pointer";
+                }
+                
+                const onclick = isFuture ? '' : `onclick="window.appLogic.jumpToSession(${i})"`;
+                return `<button ${onclick} class="${classes}" ${isFuture ? 'disabled' : ''}>${i+1}</button>`;
+            }).join('');
+
+            // Hint Logic
+            const hintLevel = isSolved ? 3 : session.hintLevel;
+            const showHint1 = hintLevel >= 1;
+            const showHint2 = hintLevel >= 2;
+            const showHint3 = hintLevel >= 3;
+            
+            // Code highlighting
+            const highlightedCode = highlightCode(question.code);
+
+            // Feedback UI
+            let feedbackHtml = "";
+            if (isSolved) {
+                feedbackHtml = `
+                <div class="p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center gap-3 text-emerald-400 animate-fade-in">
+                    <i data-lucide="check-circle" class="shrink-0"></i>
+                    <span class="font-bold">正解です！ (Correct)</span>
+                </div>`;
+            } else if (state.feedbackStatus === 'incorrect') {
+                feedbackHtml = `
+                <div class="p-3 rounded-lg bg-orange-500/10 border border-orange-500/20 flex items-center gap-3 text-orange-400 animate-shake">
+                    <i data-lucide="alert-circle" class="shrink-0"></i>
+                    <div>
+                        <span class="font-bold">不正解です (Incorrect)</span>
+                        <span class="text-sm ml-2 opacity-90">もう一度試してみましょう。</span>
+                    </div>
+                </div>`;
+            }
+
+            // Buttons
+            const prevBtn = `<button onclick="window.appLogic.goToPrev()" ${state.currentSessionIndex === 0 ? 'disabled' : ''} class="px-3 py-3.5 rounded-lg font-medium transition-colors flex items-center justify-center gap-2 text-slate-400 hover:text-white hover:bg-slate-800 border border-slate-700 hover:border-slate-600 disabled:opacity-30 disabled:cursor-not-allowed"><i data-lucide="arrow-left" width="18"></i></button>`;
+            
+            let actionBtns = "";
+            if (!isSolved) {
+                actionBtns = `
+                <button onclick="window.appLogic.goToNextOrSkip()" class="px-3 py-3.5 rounded-lg font-medium transition-colors flex items-center justify-center gap-2 text-slate-400 hover:text-white hover:bg-slate-800 border border-slate-700 hover:border-slate-600" title="スキップ">
+                    <i data-lucide="skip-forward" width="18"></i>
+                </button>
+                <button onclick="window.appLogic.checkAnswer()" id="run-btn" disabled class="flex-1 md:flex-none md:w-32 bg-indigo-600 hover:bg-indigo-500 disabled:bg-slate-800 disabled:text-slate-600 text-white px-6 py-3.5 rounded-lg font-bold transition-colors flex items-center justify-center gap-2">
+                    <i data-lucide="play" width="18" fill="currentColor"></i> 実行
+                </button>`;
+            } else {
+                actionBtns = `
+                <button onclick="window.appLogic.goToNextOrSkip()" class="w-full md:w-auto px-8 py-3.5 rounded-lg font-bold transition-colors flex items-center justify-center gap-2 text-white bg-emerald-600 hover:bg-emerald-500 shadow-lg shadow-emerald-900/20">
+                    ${isLast ? "単元を完了" : "次の問題へ"} <i data-lucide="arrow-right" width="18"></i>
+                </button>`;
+            }
+
+            // Hint Control Button Logic
+            let hintControlHtml = '';
+            if (state.hintConfirmationActive) {
+                hintControlHtml = `
+                <div class="flex items-center gap-2 animate-fade-in">
+                    <span class="text-xs text-rose-300 font-bold">答えを表示しますか？</span>
+                    <button onclick="window.appLogic.cancelHint()" class="text-xs bg-slate-700 hover:bg-slate-600 text-slate-200 px-2 py-1 rounded transition-colors">キャンセル</button>
+                    <button onclick="window.appLogic.confirmHint()" class="text-xs bg-rose-600 hover:bg-rose-500 text-white px-2 py-1 rounded transition-colors font-bold">表示する</button>
+                </div>`;
+            } else if (hintLevel < 3) {
+                hintControlHtml = `<button onclick="window.appLogic.requestHint()" class="text-xs bg-indigo-600 hover:bg-indigo-500 text-white px-3 py-1 rounded-full transition-colors">${hintLevel === 0 ? "ヒントを見る" : "次のヒント"}</button>`;
+            }
+
+            return `
+            <header class="h-16 border-b border-slate-800 bg-slate-900/50 backdrop-blur flex items-center justify-between px-6 sticky top-0 z-50">
+                <div class="flex items-center gap-3">
+                    <div onclick="window.appLogic.returnToMenu()" class="cursor-pointer hover:opacity-80 flex items-center gap-2">
+                        <div class="w-8 h-8 bg-indigo-600 rounded-lg flex items-center justify-center">
+                            <i data-lucide="cpu" class="text-white" width="18"></i>
+                        </div>
+                        <span class="font-bold hidden md:inline">Logic Dojo</span>
+                    </div>
+                    <span class="text-slate-600">|</span>
+                    <span class="text-slate-400 text-sm truncate max-w-[100px] md:max-w-none">${state.currentTopic}</span>
+                    <button onclick="window.appLogic.returnToMenu()" class="flex items-center gap-1.5 text-xs font-medium text-slate-400 hover:text-white bg-slate-800/80 hover:bg-slate-700 px-3 py-1.5 rounded-lg border border-slate-700/50 transition-all ml-2">
+                        <i data-lucide="layout-grid" width="14"></i> <span class="hidden sm:inline">一覧</span>
+                    </button>
+                </div>
+                <div class="flex items-center gap-6">
+                    <div class="flex flex-col items-end">
+                        <span class="text-xs text-slate-500">SCORE</span>
+                        <span class="font-mono font-bold text-indigo-400">${state.score}</span>
+                    </div>
+                    <div class="flex flex-col items-end">
+                        <span class="text-xs text-slate-500">SOLVED</span>
+                        <div class="flex gap-1 items-center">
+                            <i data-lucide="check-circle" width="14" class="text-emerald-500"></i>
+                            <span class="font-mono font-bold text-emerald-400">${solvedCount}</span>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <main class="flex-1 max-w-6xl mx-auto w-full p-4 md:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <div class="lg:col-span-8 flex flex-col gap-6 animate-fade-in">
+                    <!-- Progress & Title -->
+                    <div class="flex items-center justify-between text-xs text-slate-500 uppercase font-mono tracking-wider">
+                        <span class="hidden sm:inline">Question Selection</span>
+                        <div class="flex gap-2 w-full sm:w-auto justify-center sm:justify-end">
+                            ${navButtons}
+                        </div>
+                    </div>
+                    
+                    <div class="bg-slate-800/50 p-4 rounded-xl border border-slate-700/50">
+                         <h2 class="text-lg font-semibold text-slate-300 mb-1">実行結果を予測せよ</h2>
+                         <p class="text-sm text-slate-500">以下のPythonプログラムを実行すると、何が表示されますか？</p>
+                    </div>
+
+                    <!-- Code Editor -->
+                    <div class="w-full bg-slate-900 rounded-lg overflow-hidden border border-slate-700 shadow-2xl">
+                        <div class="bg-slate-800 px-4 py-2 flex items-center gap-2 border-b border-slate-700">
+                            <div class="flex gap-1.5">
+                                <div class="w-3 h-3 rounded-full bg-red-500/80"></div>
+                                <div class="w-3 h-3 rounded-full bg-yellow-500/80"></div>
+                                <div class="w-3 h-3 rounded-full bg-green-500/80"></div>
+                            </div>
+                            <span class="ml-4 text-xs text-slate-400 flex items-center font-mono">
+                                <i data-lucide="terminal" width="12" class="mr-1"></i> problem.py
+                            </span>
+                        </div>
+                        <div class="p-6 font-mono text-sm md:text-base overflow-x-auto whitespace-pre code-font">
+                            ${highlightedCode}
+                        </div>
+                    </div>
+
+                    <!-- Input Area -->
+                    <div class="p-6 rounded-xl border shadow-lg transition-colors duration-300 ${isSolved || state.feedbackStatus === 'correct' ? 'bg-emerald-950/20 border-emerald-500/30' : 'bg-slate-900 border-slate-800'}">
+                        <div class="flex flex-col md:flex-row gap-4 items-end">
+                            <div class="flex-1 w-full">
+                                <label class="block text-xs font-mono text-slate-500 mb-2 uppercase">Output Console</label>
+                                <div class="relative">
+                                    <span class="absolute left-4 top-1/2 -translate-y-1/2 font-mono text-slate-500 select-none">$ python main.py &gt; </span>
+                                    <input id="answer-input" type="text" 
+                                        value="${session.userAnswer}"
+                                        oninput="window.appLogic.updateAnswer(this.value); document.getElementById('run-btn').disabled = !this.value;"
+                                        onkeydown="if(event.key === 'Enter' && !${isSolved}) window.appLogic.checkAnswer()"
+                                        ${isSolved ? 'disabled' : ''}
+                                        class="w-full bg-black border-2 rounded-lg py-3 pl-40 pr-4 font-mono text-lg focus:outline-none transition-all ${isSolved ? 'border-emerald-500 text-emerald-400 bg-emerald-500/10 opacity-80' : state.feedbackStatus === 'incorrect' ? 'border-orange-500 text-orange-400 bg-orange-500/10' : 'border-slate-700 focus:border-indigo-500 text-white'}"
+                                        placeholder="_" autocomplete="off"
+                                    >
+                                </div>
+                            </div>
+                            <div class="w-full md:w-auto flex gap-2">
+                                ${prevBtn}
+                                ${actionBtns}
+                            </div>
+                        </div>
+                        <div class="mt-4 min-h-[3rem]">
+                            ${feedbackHtml}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Panel: Hints -->
+                <div class="lg:col-span-4 h-full min-h-[300px]">
+                    <div class="bg-slate-800/50 rounded-xl p-4 border border-slate-700/50 h-full flex flex-col">
+                        <div class="flex items-center justify-between mb-4 min-h-[28px]">
+                            <h3 class="text-slate-300 font-semibold flex items-center gap-2">
+                                <i data-lucide="lightbulb" width="18" class="${hintLevel > 0 ? 'text-yellow-400' : 'text-slate-600'}"></i>
+                                AI ヒント
+                            </h3>
+                            ${hintControlHtml}
+                        </div>
+
+                        <div class="space-y-4 flex-1 overflow-y-auto">
+                            <!-- Flowchart -->
+                            <div class="transition-all duration-500 ${showHint1 ? 'opacity-100 translate-y-0' : 'opacity-30 blur-sm select-none'}">
+                                <div class="flex items-center gap-2 text-sm text-sky-400 mb-2">
+                                    <i data-lucide="git-merge" width="16"></i>
+                                    <span class="font-bold">処理の流れ</span>
+                                </div>
+                                ${showHint1 ? `
+                                    <div class="pl-2 space-y-2 border-l-2 border-slate-700 ml-2">
+                                        ${question.flowSteps.map(step => `
+                                            <div class="relative pl-4 text-sm text-slate-300">
+                                                <div class="absolute -left-[9px] top-1.5 w-4 h-4 bg-slate-800 border-2 border-sky-500 rounded-full z-10"></div>
+                                                ${step}
+                                            </div>
+                                        `).join('')}
+                                    </div>
+                                ` : `
+                                    <div class="h-20 flex items-center justify-center border border-dashed border-slate-700 rounded bg-slate-900/50 text-slate-500 gap-2">
+                                        <i data-lucide="lock" width="14"></i> ヒントをアンロック
+                                    </div>
+                                `}
+                            </div>
+
+                            <!-- Explanation -->
+                             <div class="transition-all duration-500 ${showHint2 ? 'opacity-100 translate-y-0' : 'opacity-30 blur-sm select-none'}">
+                                <div class="flex items-center gap-2 text-sm text-emerald-400 mb-2 pt-4 border-t border-slate-700/50">
+                                    <i data-lucide="book-open" width="16"></i>
+                                    <span class="font-bold">解説</span>
+                                </div>
+                                ${showHint2 ? `
+                                    <p class="text-sm text-slate-300 leading-relaxed">${question.explanation}</p>
+                                ` : `
+                                     <div class="h-16 flex items-center justify-center border border-dashed border-slate-700 rounded bg-slate-900/50 text-slate-500 gap-2">
+                                        <i data-lucide="lock" width="14"></i> 解説をアンロック
+                                     </div>
+                                `}
+                             </div>
+
+                            <!-- Answer Reveal (Almost There) -->
+                             <div class="transition-all duration-500 ${showHint3 ? 'opacity-100 translate-y-0' : 'opacity-30 blur-sm select-none'}">
+                                <div class="flex items-center gap-2 text-sm text-rose-400 mb-2 pt-4 border-t border-slate-700/50">
+                                    <i data-lucide="key" width="16"></i>
+                                    <span class="font-bold">正解の例</span>
+                                </div>
+                                ${showHint3 ? `
+                                    <div class="bg-slate-900 p-3 rounded border border-rose-500/30 text-rose-200 font-mono text-sm">
+                                        ${question.answer}
+                                    </div>
+                                    <p class="text-xs text-slate-500 mt-1">※この通りに入力してみてください</p>
+                                ` : `
+                                     <div class="h-12 flex items-center justify-center border border-dashed border-slate-700 rounded bg-slate-900/50 text-slate-500 gap-2">
+                                        <i data-lucide="lock" width="14"></i> 答えを見る
+                                     </div>
+                                `}
+                             </div>
+                        </div>
+                    </div>
+                </div>
+            </main>`;
+        }
+
+        function renderSummary() {
+            const solvedCount = state.sessions.filter(s => s.isSolved).length;
+            const isPerfect = solvedCount === state.sessions.length;
+            const colorClass = isPerfect ? 'text-emerald-400' : 'text-amber-400';
+            const borderClass = isPerfect ? 'border-emerald-500/30' : 'border-amber-500/30';
+
+            return `
+            <div class="min-h-screen flex items-center justify-center p-6 bg-slate-900 animate-fade-in">
+                <div class="max-w-md w-full rounded-2xl p-8 border text-center space-y-6 shadow-2xl bg-slate-800 ${borderClass}">
+                    <div class="relative inline-block">
+                        <i data-lucide="trophy" width="64" height="64" class="mx-auto drop-shadow-lg ${isPerfect ? 'text-yellow-400' : 'text-slate-400'}"></i>
+                        ${isPerfect ? '<div class="absolute -top-2 -right-4 text-emerald-400 animate-bounce"><i data-lucide="star" width="24" fill="currentColor"></i></div>' : ''}
+                    </div>
+                    <div>
+                        <h2 class="text-3xl font-bold mb-2 ${colorClass}">
+                            ${isPerfect ? "Perfect Clear!!" : "Topic Completed"}
+                        </h2>
+                        <p class="text-slate-400">
+                            ${isPerfect ? "全問正解おめでとうございます！" : "すべての問題を終えました。次は全問正解を目指そう！"}
+                        </p>
+                    </div>
+                    <div class="bg-slate-900/50 rounded-xl p-6 flex justify-around">
+                        <div>
+                             <p class="text-slate-500 text-sm uppercase tracking-wider">Score</p>
+                             <p class="text-3xl font-mono text-indigo-400 font-bold">${state.score}</p>
+                        </div>
+                        <div>
+                             <p class="text-slate-500 text-sm uppercase tracking-wider">Solved</p>
+                             <p class="text-3xl font-mono font-bold ${colorClass}">
+                                ${solvedCount} / ${state.sessions.length}
+                             </p>
+                        </div>
+                    </div>
+                    <button onclick="window.appLogic.returnToMenu()" class="w-full py-3 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg font-semibold transition-colors flex items-center justify-center gap-2">
+                        <i data-lucide="layout-grid" width="18"></i> トピック一覧に戻る
+                    </button>
+                </div>
+            </div>`;
+        }
+
+        function highlightCode(text) {
+            const keywords = ['def', 'return', 'if', 'else', 'elif', 'for', 'while', 'in', 'range', 'print', 'len', 'True', 'False', 'import', 'random'];
+            return text.split('\n').map((line, i) => {
+                // Basic splitting preserving delimiters
+                const parts = line.split(/(\s+|[():,[\]+\-*/%])/g);
+                const lineHtml = parts.map(part => {
+                    if (keywords.includes(part)) return `<span class="text-purple-400 font-bold">${part}</span>`;
+                    if (!isNaN(Number(part)) && part.trim() !== '') return `<span class="text-orange-300">${part}</span>`;
+                    if (part.startsWith('"') || part.startsWith("'")) return `<span class="text-green-400">${part}</span>`;
+                    if (part.startsWith('#')) return `<span class="text-slate-500 italic">${part}</span>`;
+                    return `<span class="text-slate-200">${part}</span>`;
+                }).join('');
+                
+                return `<div class="leading-6"><span class="text-slate-500 mr-4 select-none text-xs w-6 inline-block text-right">${i + 1}</span>${lineHtml}</div>`;
+            }).join('');
+        }
+
+        function returnToMenu() {
+            state.status = 'menu';
+            render();
+        }
+
+        /**
+         * EXPOSE LOGIC
+         */
+        window.appLogic = {
+            startGame,
+            checkAnswer,
+            goToNextOrSkip,
+            goToPrev,
+            jumpToSession,
+            requestHint,
+            confirmHint,
+            cancelHint,
+            returnToMenu,
+            updateAnswer,
+            requestReset,
+            confirmReset,
+            cancelReset
+        };
+
+        /**
+         * INITIALIZE
+         */
+        loadProgress();
+        render();
+
+    </script>
+</body>
+</html>
